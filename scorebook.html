@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v47</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v48</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
 #review .preview::before,#review .preview::after{content:"";position:absolute;pointer-events:none}
 #review .preview::before{left:16%;right:0;top:50%;border-top:1px dashed #999}
 #review .preview::after{left:58%;top:0;bottom:0;border-left:1px dashed #999;z-index:0}
@@ -513,7 +513,7 @@ async function editRoster(refresh) {
 $('teamRoster').onclick = () => editRoster(() => {});
 readSavedRoster().catch(error => { $('teamRoster').textContent = '選手名簿（要確認）'; });
 function showStructure(){activeDraft=null;resumeView={type:"structure"};R.hidden=false;R.replaceChildren();let bar=el('div',undefined,R);bar.className='bar';btn(bar,'位置画面へ',()=>R.hidden=true);for(let k of ['upper','lower'])btn(bar,(k==='upper'?'上段・先攻':'下段・後攻')+(result[k].structure_confirmed?' ✓':''),()=>{structureSide=k;pick=null;showStructure()});let d=result[structureSide];let invalidate=k=>{parkedCell=null;result[k].structure_confirmed=false;result.status='structure_draft';delete result.detail_request_id;delete result.detail_received};el('h3',structurePhase===1?'① 打席確認':'② 守備位置・交代確認',R);btn(R,structurePhase===1?'② 守備・交代へ':'① 打席へ',()=>{if(structurePhase===1)lineupReady=true;structurePhase=3-structurePhase;pick=null;showStructure()});let info=el('div',undefined,R);info.className='fields';for(let [k,t] of Object.entries({date:'日付',opponent:'対戦相手',class:'クラス',tournament:'大会名',our_side:'あやの台 先攻/後攻'}))field(info,t,result,k);field(R,'チーム名',d,'team');btn(R,'あやの台 名簿編集（'+getRoster().length+'人）',()=>editRoster(showStructure));rosterImportControl(R,showStructure);if(!getRoster().length)el('p','名簿未登録：名簿ファイル読込または名簿編集を押してください。',R);if(structurePhase===2){showChanges(d,invalidate);structureActions(d);return;}el('p',pick?'相手攻撃の交代開始マスを選択してください':'打席マスをタップで追加・削除。選手名は参考表示。',R);let wrap=el('div',undefined,R);wrap.className='structureScroll';let table=el('table',undefined,wrap);table.className='structureTable'+(structurePhase===1?' compactStructure':'');let head=el('thead',undefined,table),tr=el('tr',undefined,head);el('th',structurePhase===1?'打順・氏名':'打順・氏名 / 守備位置・交代',tr);d.column_innings??=Array.from({length:9},(_,i)=>d.cells.find(c=>c.col===i+1)?.inning??i+1);for(let col=1;col<=9;col++){let th=el('th',undefined,tr),i=el('input',undefined,th);i.type='number';i.min=1;i.max=99;i.setAttribute('aria-label',col+'列目の回');i.value=d.column_innings[col-1];i.onchange=()=>{let n=Number(i.value);if(!Number.isInteger(n)||n<1){showStructure();return}d.column_innings[col-1]=n;d.cells.filter(c=>c.col===col).forEach(c=>{c.inning=n;c.confirmed=false});invalidate(structureSide);showStructure()};el('div',d.cells.filter(c=>c.col===col).length+'打席',th)}let body=el('tbody',undefined,table);for(let row=1;row<=10;row++){let tr=el('tr',undefined,body),td=el('td',undefined,tr);el('b',row+'番',td);let roster=d.roster.filter(r=>r.row===row);for(let r of roster){let box=el('div',undefined,td);el('span',r.name||'未判読',box);if(structurePhase===2){let positions=el('input',undefined,box);positions.value=r.positions??'';positions.placeholder='守備位置 1→5';positions.onchange=()=>{r.positions=positions.value;r.position_timings=[];invalidate(structureSide);showStructure()};let ps=String(r.positions??'').split(/[→,、\s]+/).filter(Boolean);r.position_timings??=[];ps.forEach((p,index)=>{let t=r.position_timings[index];btn(box,p+(t?' @'+t.inning+'回'+(t.kind==='defense_start'?'守備開始':(t.row+'番 '+(t.kind||''))):''),()=>{pick={r,index,side:structureSide};showStructure()})});btn(box,'選手削除',()=>{if(confirm('選手を削除しますか？')){d.roster=d.roster.filter(x=>x!==r);invalidate(structureSide);showStructure()}})}}if(structurePhase===2&&roster.length<3)btn(td,'＋選手',()=>{d.roster.push({row,name:'',positions:'',number:''});invalidate(structureSide);showStructure()});for(let col=1;col<=9;col++){let cell=el('td',undefined,tr),c=d.cells.find(x=>x.row===row&&x.col===col);let b=btn(cell,c?'●':'－',()=>{if(c){if(!confirm('この打席を削除しますか？'))return;d.cells=d.cells.filter(x=>x!==c)}else d.cells.push({row,col,inning:d.column_innings[col-1],confirmed:false,colors:{}});invalidate(structureSide);showStructure()});b.className=c?'present':'empty'}}let counts={};for(let c of d.cells)counts[c.inning]=(counts[c.inning]||0)+1;el('p',Object.entries(counts).sort((a,b)=>a[0]-b[0]).map(([n,v])=>n+'回 '+v+'打席').join(' ／ ')+'　合計 '+d.cells.length+'打席',R);if(pick){let other=pick.side==='upper'?'lower':'upper';function assign(t){pick.r.position_timings[pick.index]=t;invalidate(pick.side);pick=null;showStructure()}el('h3','交代タイミング：'+pick.r.name,R);for(let kind of ['守備交代','代打','代走'])btn(R,kind,()=>{pick.kind=kind;showStructure()});let kind=pick.kind||'守備交代',target=kind==='守備交代'?other:pick.side,od=result[target];el('p',kind+'：'+(target==='upper'?'先攻':'後攻')+'の回・打順を選択',R);let tw=el('div',undefined,R);tw.className='structureScroll';let tt=el('table',undefined,tw);tt.className='structureTable';let tr=el('tr',undefined,tt);el('th','打順',tr);let innings=od.column_innings||Array.from({length:9},(_,i)=>od.cells.find(c=>c.col===i+1)?.inning??i+1);for(let col=1;col<=9;col++){let th=el('th',undefined,tr),n=innings[col-1];let b=btn(th,n+'回',()=>assign({side:target,inning:n,kind:'defense_start'}));b.disabled=kind!=='守備交代'}for(let row=1;row<=10;row++){let tr=el('tr',undefined,tt);el('td',row+'番',tr);for(let col=1;col<=9;col++){let td=el('td',undefined,tr),c=od.cells.find(x=>x.row===row&&x.col===col),b=btn(td,c?'●':'－',()=>{if(c)assign({side:target,row,col,inning:c.inning,kind})});b.disabled=!c}}btn(R,'交代時期を消去',()=>assign(null));btn(R,'取消',()=>{pick=null;showStructure()})}structureActions(d);}
-function structureActions(d){let actions=el('div',undefined,R);actions.className='actions';btn(actions,structurePhase===1?'打席確認OK':'このチーム確定',()=>{if(structurePhase===1){lineupReady=true;structurePhase=2;pick=null}else{d.structure_confirmed=true}showStructure()});btn(actions,'途中JSON保存',downloadStructure);let b=btn(R,'上下確定JSON出力',()=>{result.status='structure_confirmed';downloadStructure()});b.disabled=!['upper','lower'].every(k=>result[k].structure_confirmed);if(result.upper.structure_confirmed&&result.lower.structure_confirmed){btn(R,'詳細判読ZIP出力',()=>exportDetail().catch(e=>alert(e?.message||String(e)||"不明なエラー")));btn(R,'詳細判読JSON取込',()=>$('resultInput').click());if(result.detail_received)btn(R,'詳細確認画面へ',()=>{side=structureSide;showReview()});}}
+function structureActions(d){let actions=el('div',undefined,R);actions.className='actions';btn(actions,structurePhase===1?'打席確認OK':'このチーム確定',()=>{if(structurePhase===1){lineupReady=true;structurePhase=2;pick=null}else{d.structure_confirmed=true}showStructure()});btn(actions,'途中JSON保存',downloadStructure);let b=btn(R,'上下確定JSON出力',()=>{result.status='structure_confirmed';downloadStructure()});b.disabled=!['upper','lower'].every(k=>result[k].structure_confirmed);if(result.upper.structure_confirmed&&result.lower.structure_confirmed){btn(R,'出場・守備交代表',()=>sc47Editor(result));btn(R,'詳細判読ZIP出力',()=>{const gaps=layout48(result);if(gaps.length)return alert(gaps.join('\n'));return exportDetail().catch(e=>alert(e?.message||String(e)||"不明なエラー"))});btn(R,'詳細判読JSON取込',()=>$('resultInput').click());if(result.detail_received)btn(R,'詳細確認画面へ',()=>{side=structureSide;showReview()});}}
 function showChanges(d,invalidate){
  const changed=()=>{invalidate(structureSide);showStructure()};
  const own=result.our_side===structureSide||(structureSide==='upper'?['先攻','上段']:['後攻','下段']).includes(result.our_side);
@@ -623,7 +623,7 @@ async function sc46DetailGrids(z){
 }
 
 async function exportDetail(){
- if(!session||!sourceBlob||!['upper','lower'].every(k=>result[k].structure_confirmed))throw Error('上下の確定が必要です');
+ if(result&&layout48(result).length)throw Error('交代表を確認してください');if(!session||!sourceBlob||!['upper','lower'].every(k=>result[k].structure_confirmed))throw Error('上下の確定が必要です');
  let snapshot=structuredClone(result),request=result.detail_request_id||crypto.randomUUID(),z=new JSZip();snapshot.detail_request_id=request;snapshot.status='structure_confirmed';
  z.file('original.png',sourceBlob);z.file('manifest.json',JSON.stringify(session,null,2));z.file('confirmed_structure.json',JSON.stringify(snapshot,null,2));
  z.file('instructions.txt',`詳細判読専用。最初にAIへのお手紙.txtを読むこと。短い横線のボールを全打席で再点検し、四球のボール4球を確認する。返却ファイル名は ${scoreFilename('詳細判読JSON','json',snapshot,snapshot.match_id)} 。ー＝ボール、●＝空振り、○＝見逃しストライク、V＝ファール。●○Vはストライク。括弧内の数字を総投球数として優先する。打撃アクションがあり記号数が総投球数より1少ない場合は、集計上のみ最終球をストライク1球として補完する。原本にない記号はpitch_marksに追加しない。それでも一致しない場合は要確認。送りバント成功の□は犠打、犠牲フライは区別する。ゴロ・飛・直・∪の誤認や欠落は集計に影響しない場合は修正不要。original.png と manifest.json の四隅（正規化座標、上段先攻・下段後攻、各10行9列）を使う。confirmed_structure.json の確定済み打席のみ読み、選手・守備・交代・回・打席位置を変更しない。原本の枠外注記も参照。塁上記号の丸囲みのケ（○ケ、〇ケ、牽）は牽制であり、JSONでは従来互換の「ケ」として記録する。TOはタッチアウト、FOはフォースアウト、CSは盗塁失敗。守備番号と進塁・アウト記号・失策記号を原本どおりに残す。牽制はアウトの場合と失策で進塁した場合を区別し、1から始まる守備番号は投手、2から始まる守備番号は捕手の牽制として判別する。牽制記号のみでアウトや盗塁と推定しない。TO・FOのみで牽制殺や盗塁殺と推定しない。右下=打席結果、右上=1→2、左上=2→3、左下=3→本塁、中央=アウト・生還・残塁、左細欄=投球記号と投球数。投球記号は「ー」「●」「○」「V」の4種類。左の投球記録欄を投球順に読み、pitch_marks に各記号を1文字ずつ連結する。同じ記号の繰返しも1球ずつ記す。判別できない場合は needs_review=true とし、notes に何球目が不明かを記す。塁打 total_bases は全打席で必須。菱形の辺の赤線を直接判読する。右下のみ=1、右下＋右上=2、さらに左上=3、さらに左下=4。赤線なし=0。進塁記号・最終到達塁から推測しない。判別不能は null とし needs_review=true、notes に理由を書く。色は red blue black。判別困難は needs_review=true と notes に理由。symbol_master.txt と checklist.txt、上下罫線画像、examples/region_guide.png（またはsvg）、output_schema.json を必ず参照。K（見逃し）とⓀ（空振り）を全打席の右下で再確認。中央は空欄・Ⅰ・Ⅱ・Ⅲ・○・ℓのみ。R禁止。右上1→2・左上2→3・左下3→本を別々に判読し混在させない。成績計算禁止。JSONのみ返す。形式: {status:'detail_reading',match_id,image_id,detail_request_id,upper:{cells:[{row,col,inning,upper_left,upper_right,bottom_left,bottom_right,center,total_bases,pitch_marks,pitch_count,colors,needs_review,notes}]},lower:{cells:[同形式]}}。各IDは確定データからそのまま転記。全確定打席を一度ずつ返し、空欄は空文字、不明は要確認。colors は各位置名をキーとする。`);
@@ -631,7 +631,7 @@ async function exportDetail(){
 }
 function mergeBases(j){if(!result?.detail_received||!result.detail_request_id||j.detail_request_id!==result.detail_request_id)throw Error('詳細判読済みの同じ試合を開いてください');let next=structuredClone(result),n=0;for(let k of ['upper','lower']){if(detailKeys(j[k])!==detailKeys(next[k]))throw Error('確定打席不一致 '+k);for(let c of next[k].cells){let v=j[k].cells.find(x=>x.row===c.row&&x.col===c.col);if(v.total_bases!==null&&(!Number.isInteger(v.total_bases)||v.total_bases<0||v.total_bases>4))throw Error('塁打値不正');if(c.total_bases==null||c.total_bases===''){if(v.total_bases!==null){c.total_bases=v.total_bases;c.bases_pending=true;n++}}}}result=next;alert('塁打のみ '+n+' 件追加。既存確認状態は維持しました')}
 function mergeDetails(j){if(!result?.detail_request_id)throw Error('依頼ID未保存：位置画面の判読ZIP再開から元の詳細判読ZIPを復元してください');if(j.detail_request_id!==result.detail_request_id)throw Error('依頼ID不一致：元の詳細判読ZIPと結果JSONの組を確認してください');if(!['upper','lower'].every(k=>result[k].structure_confirmed))throw Error('上下の確定状態が不一致：元の詳細判読ZIPを復元してください');let next=structuredClone(result);for(let k of ['upper','lower']){if(!Array.isArray(j[k]?.cells)||detailKeys(j[k])!==detailKeys(next[k]))throw Error('確定打席と不一致: '+k);for(let c of next[k].cells){let v=j[k].cells.find(x=>x.row===c.row&&x.col===c.col);if(c.confirmed&&result.detail_received)continue;for(let f of detailFields)if(Object.hasOwn(v,f))c[f]=structuredClone(v[f]);sc46MarkIssues(c,v);c.confirmed=false;}}next.detail_received=true;next.status='detail_draft';result=next;}
-function pendingCells(){return ['upper','lower'].flatMap(k=>result[k].cells.filter(c=>!c.confirmed).sort((a,b)=>a.col-b.col||a.row-b.row).map(c=>({side:k,row:c.row,col:c.col})));}function nextPending(){let n=pendingCells()[0];if(n){side=n.side;editCell(n.row,n.col)}else showReview()}function progressText(){let total=['upper','lower'].reduce((n,k)=>n+result[k].cells.length,0);return '記入マス確認 '+(total-pendingCells().length)+' / '+total}function showReview(){if(parkedCell&&result?.detail_received){resumeParkedCell();return}activeDraft=null;resumeView={type:"review"};R.hidden=false;R.replaceChildren();let bar=el('div',undefined,R);bar.className='bar';btn(bar,'位置画面へ',()=>R.hidden=true);btn(bar,'打席・交代確認',showStructure);btn(bar,'上段',()=>{side='upper';showReview()});btn(bar,'下段',()=>{side='lower';showReview()});btn(bar,'出場・守備交代表',exportResult).disabled=!stepAvailability()[3];btn(bar,'未確認から再開',nextPending);el('p',progressText(),R);el('h3','試合情報',R);let f=el('div',undefined,R);f.className='fields';for(let [k,t] of Object.entries({date:'日付',opponent:'対戦相手',class:'クラス',tournament:'大会名',our_side:'あやの台 先攻/後攻'}))field(f,t,result,k);let d=result[side];el('h3',side==='upper'?'上段・先攻':'下段・後攻',R);field(R,'チーム名',d,'team');let roster=el('details',undefined,R);el('summary','選手・守備位置・交代情報',roster);for(let r of d.roster){let p=el('div',undefined,roster);p.className='fields';for(let [k,t] of Object.entries({name:r.row+'番 氏名',number:'背番号',positions:'守備位置'}))field(p,t,r,k);for(let k of Object.keys(r).filter(k=>/sub|change|replacement/i.test(k)))field(p,k,r,k)}let board=el('div',undefined,R);board.className='board';
+function pendingCells(){return ['upper','lower'].flatMap(k=>result[k].cells.filter(c=>!c.confirmed).sort((a,b)=>a.col-b.col||a.row-b.row).map(c=>({side:k,row:c.row,col:c.col})));}function nextPending(){let n=pendingCells()[0];if(n){side=n.side;editCell(n.row,n.col)}else showReview()}function progressText(){let total=['upper','lower'].reduce((n,k)=>n+result[k].cells.length,0);return '記入マス確認 '+(total-pendingCells().length)+' / '+total}function showReview(){if(parkedCell&&result?.detail_received){resumeParkedCell();return}activeDraft=null;resumeView={type:"review"};R.hidden=false;R.replaceChildren();let bar=el('div',undefined,R);bar.className='bar';btn(bar,'位置画面へ',()=>R.hidden=true);btn(bar,'打席・交代確認',showStructure);btn(bar,'上段',()=>{side='upper';showReview()});btn(bar,'下段',()=>{side='lower';showReview()});btn(bar,'出場・守備交代表',()=>sc47Editor(result)).disabled=!result.detail_received;btn(bar,'未確認から再開',nextPending);el('p',progressText(),R);el('h3','試合情報',R);let f=el('div',undefined,R);f.className='fields';for(let [k,t] of Object.entries({date:'日付',opponent:'対戦相手',class:'クラス',tournament:'大会名',our_side:'あやの台 先攻/後攻'}))field(f,t,result,k);let d=result[side];el('h3',side==='upper'?'上段・先攻':'下段・後攻',R);field(R,'チーム名',d,'team');let roster=el('details',undefined,R);el('summary','選手・守備位置・交代情報',roster);for(let r of d.roster){let p=el('div',undefined,roster);p.className='fields';for(let [k,t] of Object.entries({name:r.row+'番 氏名',number:'背番号',positions:'守備位置'}))field(p,t,r,k);for(let k of Object.keys(r).filter(k=>/sub|change|replacement/i.test(k)))field(p,k,r,k)}let board=el('div',undefined,R);board.className='board';
 for(let col=1;col<=9;col++){
  const inning=d.column_innings?.[col-1] ?? d.cells.find(cell=>cell.col===col)?.inning ?? col;
  el('span',inning+'回',board).className='inningHeading';
@@ -668,7 +668,21 @@ function pitchMarkEditor(parent, draft, onEdit) {
  }
  render();
 }
-function editCell(row,col){R.hidden=false;resumeView={type:"cell",row,col};R.scrollTop=0;let d=result[side],c=d.cells.find(x=>x.row===row&&x.col===col),draft=structuredClone(c||{row,col,inning:col,colors:{}});if(!draft.colors||typeof draft.colors!=='object'||Array.isArray(draft.colors))draft.colors={};if(restoredDraft){Object.assign(draft,restoredDraft);restoredDraft=null}activeDraft=draft;R.replaceChildren();let bar=el('div',undefined,R);bar.className='bar';btn(bar,'確認して一覧へ',()=>{if(commit())showReview()});el('h3',(side==='upper'?'上段':'下段')+' '+row+'行 '+col+'列',R);el('p',progressText(),R);if(draft.needs_review||sc46CellIssues(draft).length){let warning=el('p',['要確認',draft.notes,...sc46CellIssues(draft)].filter(Boolean).join(' ／ '),R);warning.style.cssText='color:#ffd580;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere';}let compare=el('div',undefined,R);compare.className='compare';
+function runnerPanel48(node,cells,c,targets,update){
+ node.replaceChildren();
+ const {errors}=run48(cells,c);
+ for(const k of ['upper_right','upper_left','bottom_left']){
+  const raw=String(c[k]||'').trim(),unknown=!!raw&&c.unknown48?.[k]===raw;
+  if(targets[k])targets[k].style.outline=errors[k]?'3px solid #f33':unknown?'2px solid #ca8b08':'';
+  if(!errors[k]&&!unknown)continue;
+  const b=btn(node,({upper_right:'一→二',upper_left:'二→三',bottom_left:'三→本'})[k]+' '+(unknown?raw+' 確認済み・時点不明（解除）':errors[k]+' ／ 確認済み・発生時点不明にする'),()=>{
+   c.unknown48??={};if(unknown)delete c.unknown48[k];else c.unknown48[k]=raw;update()
+  });b.style.cssText='font-size:13px;white-space:normal;background:'+(unknown?'#32576d':'#9e2033')+';color:white';
+ }
+ const v=battingResult({result_raw:c.bottom_right,total_bases:Number(c.total_bases)},{...c,total_bases:Number(c.total_bases),confirmed:true});
+ el('small',v?v.category+(v.tb?'・'+v.tb+'塁打':''):'結果・色・塁打を確認',node);
+}
+function editCell(row,col){R.hidden=false;resumeView={type:"cell",row,col};R.scrollTop=0;let d=result[side],c=d.cells.find(x=>x.row===row&&x.col===col),draft=structuredClone(c||{row,col,inning:col,colors:{}});if(!draft.colors||typeof draft.colors!=='object'||Array.isArray(draft.colors))draft.colors={};if(restoredDraft){Object.assign(draft,restoredDraft);restoredDraft=null}activeDraft=draft;R.replaceChildren();let bar=el('div',undefined,R);bar.className='bar';btn(bar,'確認して一覧へ',()=>{if(commit())showReview()});const badge=el('strong',batter48(result,side,draft),bar);badge.style.cssText='font-size:13px;flex:1;min-width:145px;overflow-wrap:anywhere';bar.style.cssText='position:sticky;top:0;z-index:9;background:#142c40;color:white';el('p',progressText(),R);if(draft.needs_review||sc46CellIssues(draft).length){let warning=el('p',['要確認',draft.notes,...sc46CellIssues(draft)].filter(Boolean).join(' ／ '),R);warning.style.cssText='color:#ffd580;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere';}let compare=el('div',undefined,R);compare.className='compare';
 compare.classList.add('detailCompare');
 el('p','原本',compare).className='sourceCaption';
 el('p','判読結果',compare).className='resultCaption';
@@ -688,7 +702,9 @@ for(const key of Object.keys(captions).filter(k=>k!=='inning')){
  button.dataset.key=key;
  targets[key]=button;
 }
+const notice=el('div',undefined,R);notice.style.lineHeight='1.35';
 function refreshPreview(){
+ runnerPanel48(notice,d.cells,draft,targets,refreshPreview);
  const bases=Number(draft.total_bases)||0;
  ['Right','Top','Left','Bottom'].forEach((edge,i)=>diamond.style['border'+edge]=i<bases?'3px solid #d00':'');
  for(const [key,button] of Object.entries(targets)){
@@ -732,7 +748,7 @@ for(const [key,label] of Object.entries(captions)){
  groups[key]=input.parentNode;
  input.readOnly=key==='inning'&&result.detail_received;
  if(['total_bases','pitch_count','inning'].includes(key))input.inputMode='numeric';
- input.oninput=()=>{draft[key]=input.value;refreshPreview()};
+ input.oninput=()=>{draft[key]=input.value;clean48(draft);refreshPreview()};
  if(scored.includes(key)){
   const color=el('select',undefined,groups[key]);
   color.setAttribute('aria-label',label+'の色');
@@ -780,7 +796,8 @@ function selectField(key){
 }
 picker.onchange=()=>selectField(picker.value);
 selectField(selected);
-function commit(){for(let k of ['inning','pitch_count','total_bases'])if(draft[k]!==''&&draft[k]!=null)draft[k]=Number(draft[k]);sc46CellNormalize(draft);const problems=sc46CellIssues(draft,!!result.detail_received);if(problems.length){alert(problems.join('\n'));return false;}activeDraft=null;draft.confirmed=true;draft.needs_review=false;draft.bases_pending=false;if(c)Object.assign(c,draft);else d.cells.push(draft);return true;}let actions=el('div',undefined,R);actions.className='actions';
+function commit(){for(let k of ['inning','pitch_count','total_bases'])if(draft[k]!==''&&draft[k]!=null)draft[k]=Number(draft[k]);sc46CellNormalize(draft);clean48(draft);const problems=sc46CellIssues(draft,!!result.detail_received);
+ if(result.detail_received)problems.push(...Object.values(run48(d.cells,draft).errors));if(problems.length){alert(problems.join('\n'));return false;}activeDraft=null;draft.confirmed=true;draft.needs_review=false;draft.bases_pending=false;if(c)Object.assign(c,draft);else d.cells.push(draft);return true;}let actions=el('div',undefined,R);actions.className='actions';
 const sequence=['upper','lower'].flatMap(team=>{
  const cells=result[team].cells.slice();
  if(team===side&&!c)cells.push(draft);
@@ -806,6 +823,7 @@ function battingResult(a,c){
  if(/^[1-9]FC$|^FC$/.test(r)&&(n===0||n==null))return v('フィルダースチョイス',{ab:1});
  if(!Number.isInteger(n)||n<0||n>4)return null;
  if(n>0){
+  if(n===1&&color==='red'&&/^[1-6]-[1-9]$/.test(r))return v('内野安打',{ab:1,h:1,tb:1,h1:1});
   if(color==='red'&&/^(7-8|8-9)$/.test(r))return v(n===4?'ホームラン':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1});
   if(n===4)return v('ホームラン',{ab:1,h:1,tb:4,h4:1});
   return /^[1-9]$/.test(r)&&color==='red'?v(field<=6?'内野安打':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1}):null;
@@ -828,6 +846,41 @@ function battingResult(a,c){
  return null;
 }
 // SC v47 / ST 1.24.3. Coordinates identify plates even when an inning spans columns.
+function run48(cells,c){
+ const list=cells.filter(x=>x.inning===c.inning),i=list.findIndex(x=>x.row===c.row&&x.col===c.col);
+ let prev=i+1;const errors={},times={};
+ for(const k of ['upper_right','upper_left','bottom_left']){
+  const raw=String(c[k]||'').trim(),m=/^(S|CS|WP|PB|BK)(\d*)$/.exec(raw.replace(/\((\d+)\)$/,'$1')),p=/^\((\d+)\)$/.exec(raw);
+  if(!m&&!p)continue;
+  if(c.unknown48?.[k]===raw){times[k]=null;continue}
+  const n=Number(m?m[2]:p[1]);
+  const ids=list.flatMap((x,j)=>j>i&&j+1>=prev&&x.row===n?[j+1]:[]);
+  if(ids.length!==1){errors[k]=raw+'：'+(!n?'時点なし':ids.length?'同じ打順が複数':n===c.row?'自己打席':'発生順・打順を確認');continue}
+  prev=times[k]=ids[0];
+ }
+ return {errors,times};
+}
+function clean48(c){
+ for(const k of Object.keys(c.unknown48||{}))if(c.unknown48[k]!==String(c[k]||'').trim())delete c.unknown48[k];
+}
+function batter48(doc,k,c){
+ const team=doc[k],seq=team.cells.filter(x=>x.inning===c.inning).findIndex(x=>x.row===c.row&&x.col===c.col)+1;
+ const rs=team.roster.filter(x=>x.row===c.row);
+ let name=rs.length===1?rs[0].name:'';
+ if(rs.length>1){
+  const {starters,events}=sc47Plan({...doc,our_side:k});
+  let id=starters.get(c.row)?.id;
+  const when=(n,s,j)=>[n,s==='upper'?0:1,j],cmp=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+  const changes=events.filter(e=>!e.index&&team.roster[e.id].row===c.row).sort((a,b)=>cmp(when(a.inning,a.half,a.seq),when(b.inning,b.half,b.seq)));
+  for(const e of changes){
+   if(!e.seq||!e.inning){id=null;break}
+   const diff=cmp(when(e.inning,e.half,e.seq),when(c.inning,k,seq));
+   if(diff<0||(!diff&&e.mark!=='PR'))id=e.id;
+  }
+  name=team.roster[id]?.name;
+ }
+ return (k===doc.our_side?'あやの台':doc.opponent||'相手')+'｜'+c.inning+'回'+(k==='upper'?'表':'裏')+'｜'+(seq||'？')+'人目｜'+c.row+'番 '+(name||'氏名未確定');
+}
 function sc47Plan(doc) {
  const own=doc.our_side, opp=own==='upper'?'lower':'upper';
  const roster=doc[own].roster, events=[], starters=new Map();
@@ -853,7 +906,7 @@ function sc47Check(doc) {
  const {starters,events}=sc47Plan(doc),live=new Map(starters);
  const errors=[],warnings=[],pitchers={},plates={},segments=[],scores={},halves=[];
  const issue=(text,where={},yellow=false)=>(yellow?warnings:errors).push({text,...where});
- const config=doc.sc47||{},slot=(i,k)=>i+'-'+k;
+ const config=doc.sc47||{},modern=config.version===2,slot=(i,k)=>i+'-'+k;
  for(const [row,a] of starters){
   if(!Number.isInteger(a.pos)||a.pos<1||a.pos>9)issue(row+'番 先発守備位置を確認',{id:a.id});
  }
@@ -875,6 +928,19 @@ function sc47Check(doc) {
   if(r.needs_review)issue(r.row+'番 '+r.name+' 選手・守備の判読確認',{id},true);
   if(!Number.isInteger(r.row)||r.row<1||r.row>10)issue('打順を確認',{id});
  });
+ if(modern){
+  for(const [id,r] of roster.entries()){
+   if(starters.get(r.row)?.id===id)continue;
+   const first=events.find(e=>e.id===id);
+   if(!first||!starters.has(r.row)||starters.get(r.row).id>=id)issue(r.name+' の途中出場打順を確認',{id});
+  }
+  const pos=new Set([...starters.values()].map(x=>x.pos));
+  for(let i=1;i<=9;i++){
+   if(!starters.has(i))issue(i+'番の先発が不足');
+   if(!pos.has(i))issue('先発守備 '+i+' が不足');
+  }
+  if(starters.size!==9||pos.size!==9)issue('先発9人・守備の重複を修正');
+ }
  if(starters.size<9)issue('先発9人の打順・守備を確認');
  for(const e of events){
   const c=doc[e.half]?.cells?.filter(x=>x.inning===e.inning)?.[e.seq-1];
@@ -917,11 +983,16 @@ function sc47Check(doc) {
    if(inning<count||half==='upper')issue(label+'の打席がありません');
    continue;
   }
-  const end=config.ends?.[key]??3;
-  if(!Number.isInteger(end)||end<0||end>3)issue(label+' 終了アウト数不正',{h});
+  const end=modern?null:config.ends?.[key]??3;
+  if(!modern&&(!Number.isInteger(end)||end<0||end>3))issue(label+' 終了アウト数不正',{h});
   const marks=cells.map(c=>String(c.center||'').normalize('NFKC')).filter(s=>/^I{1,3}$/.test(s));
-  if(marks.length!==end||new Set(marks).size!==end||marks.some(s=>s.length>end))
+  if(!modern&&(marks.length!==end||new Set(marks).size!==end||marks.some(s=>s.length>end)))
    issue(label+' アウト記号と終了数を確認',{h},true);
+  if(modern)for(const c of cells){
+   const check=run48(cells,c);
+   for(const msg of Object.values(check.errors))issue(label+' '+c.row+'番 '+msg,{cell:c,half});
+   if(c.total_bases===4&&(!c.bottom_right||c.colors?.bottom_right!=='red'||!/^([1-9]|7-8|8-9|HR|本塁打)$/.test(c.bottom_right)))issue(label+' 本塁打の結果と色を確認',{cell:c,half});
+  }
   const counts={},tags={},lineup=doc[half].roster;
   if(defense)for(const a of live.values())h.display[a.id]=String(a.pos||'要');
   const maxRow=Math.max(9,...lineup.filter(r=>!r.position_timings?.[0]?.inning).map(r=>r.row));
@@ -939,6 +1010,7 @@ function sc47Check(doc) {
    if(c.row!==previousRow[half]%maxRow+1)issue(label+' '+seq+'人目 打順の連続性を確認',where);
    previousRow[half]=c.row;
    const batch=events.filter(e=>e.inning===inning&&e.half===half&&e.seq===seq);
+   (h.before??={})[seq]=Object.fromEntries([...live.values()].map(x=>[x.id,x.pos||'代打・代走']));
    const touched=new Set();
    function apply(e){
     const r=roster[e.id],old=live.get(r.row);
@@ -973,10 +1045,10 @@ function sc47Check(doc) {
     }else field[a.pos]=a.id;
     h.display[a.id]=String(a.pos||'要');
    }
-   if(Object.keys(field).length!==9&&(seq===1||batch.length))issue(label+' '+seq+'人目 守備1〜9の欠落',{h,seq});
+   if(Object.keys(field).length!==9&&(seq===1||batch.length))issue(label+' '+seq+'人目 不足位置 '+[1,2,3,4,5,6,7,8,9].filter(n=>field[n]==null).join('・')+'',{h,seq});
    const id=field[1];if(id==null)continue;
    if(current!==id){
-    if(seq>1){
+    if(!modern&&seq>1){
      const at=config.outs?.[key+'-'+seq];
      if(![0,1,2].includes(at)||at<outs||at>end)issue(label+' '+seq+'人目 投手交代の累積アウトを指定',{h,seq,id});
      else close(at);
@@ -988,7 +1060,7 @@ function sc47Check(doc) {
    p.bf++;p.pitches+=Number(c.pitch_count)||0;p.hits+=b?.h||0;p.k+=b?.k||0;p.bb+=b?.bb||0;p.hp+=b?.hp||0;
    plates[cellId]={seq,pitcher:id,field};
   }
-  if(defense)close(end);
+  if(defense){if(!modern)close(end);}
   else for(const id of new Set([...Object.keys(counts),...Object.keys(tags)])){
    const n=counts[id]||0;
    h.display[id]=(tags[id]||'')+(n>1?['','','②','③','④'][n]||'×'+n:tags[id]?'':'●');
@@ -998,13 +1070,25 @@ function sc47Check(doc) {
  return {errors,warnings,halves,events,starters,summary:{plates,segments,pitchers,scores}};
 }
 function sc47Innings(n){return [Math.floor(n/3)||'',n%3?n%3+'/3':''].filter(Boolean).join(' ')||'0';}
+function before48(doc,group,h,n){
+ const {starters,events}=sc47Plan(doc),live=new Map(starters);
+ const ts=(i,k,j)=>i*10000+(k==='lower'?5000:0)+j;
+ const time=e=>ts(e.inning,e.half,e.seq);
+ for(const e of events.sort((a,b)=>time(a)-time(b)))if(time(e)<ts(h.inning,h.half,n)&&!group.some(g=>e.id===g.id&&e.index===g.index))
+ live.set(doc[doc.our_side].roster[e.id].row,{id:e.id,pos:e.mark});
+ return Object.fromEntries([...live.values()].map(x=>[x.id,x.pos]))
+}
+function layout48(source){
+ const probe=structuredClone(source);probe.sc47={version:2};
+ return sc47Check(probe).errors.filter(x=>x.event||x.id!=null||x.h&&!x.cell||/先発|守備|打者不在/.test(x.text)).map(x=>x.text)
+}
 function sc47Editor(source,existing=null){
  const own=source.our_side;
  if(!['upper','lower'].includes(own)||!source.match_id||!source.image_id)return alert('試合情報・先攻後攻・画像IDを確認してください');
- const key='sc47:'+JSON.stringify([source.match_id,source.image_id,existing?.id||'new']);
+ if(existing&&source.sc47?.version===2)return alert('SC48の試合は元のSC保存データから再確認してください');const key=(existing?'sc47:':'sc48:')+JSON.stringify([source.match_id,source.image_id,existing?.id||'new']);
  const doc=structuredClone(source);
 
- const signature=JSON.stringify([source[own].roster,source.upper.cells,source.lower.cells,source.our_side,source.date,source.opponent,source.class,existing?.token]);
+ const signature=JSON.stringify([!!source.detail_received,source[own].roster,source.upper.cells,source.lower.cells,source.our_side,source.date,source.opponent,source.class,existing?.token]);
  try{
   const draft=JSON.parse(localStorage.getItem(key));
   if(draft?.signature===signature&&draft.doc.match_id===source.match_id&&draft.doc.image_id===source.image_id&&confirm('同じ試合・画像の交代表を再開しますか？')){
@@ -1012,14 +1096,21 @@ function sc47Editor(source,existing=null){
    doc.upper.cells=draft.doc.upper.cells;doc.lower.cells=draft.doc.lower.cells;doc.sc47=draft.doc.sc47;
   }
  }catch{}
- const config=doc.sc47??={};
+ const config=doc.sc47??={};if(!existing){config.version=2;config.checked=false;delete config.ends;delete config.outs}
  config.ends??={};config.outs??={};config.scores??={};
  const roster=doc[own].roster;
  const box=el('dialog',undefined,document.body);box.className='sheet47';
  const title=el('div',undefined,box);title.className='top47';
  const body=el('div',undefined,box),info=el('small','',title);
  const close=()=>{box.close();box.remove()};
- if(existing)btn(title,'STに戻る',()=>location.assign('./stats.html?v=1243'));
+ if(!existing)btn(title,'配置を反映して確認へ',()=>{
+  const err=layout48(doc);
+  if(err.length)return alert(err.join('\n'));
+  source[own].roster=structuredClone(roster);try{localStorage.removeItem(key)}catch{}
+  for(const k of ['upper','lower'])source[k].cells=structuredClone(doc[k].cells);
+  delete source.sc47;saveNow().catch(saveError);close();source.detail_received?showReview():showStructure()
+ });
+ if(existing)btn(title,'STに戻る',()=>location.assign('./stats.html?v=1250'));
  box.oncancel=e=>{e.preventDefault();close()};
  btn(title,'戻る',close);
  const persist=()=>{
@@ -1040,10 +1131,20 @@ function sc47Editor(source,existing=null){
  function save(){persist();render()}
  function change(h,id,seq=1,group=[]){
   const d=panel(h.label+' 守備交代'),oldKey=h.key+'-'+seq;
-  el('p','交代時点を選び、変わる守備位置をまとめて指定します。',d);
+  el('p','移動先に交代があれば統合します。同じ選手は今回の指定を優先します。',d);
+  const halves=sc47Check(doc).halves.filter(x=>x.defense&&x.cells.length);
+  const destination=select(d,halves.map(x=>[x.key,x.label]),h.key);
   const at=select(d,h.cells.map((c,i)=>[i+1,(i+1)+'人目から（'+c.row+'番）']),seq);
   const count=select(d,[['','投手交代時の累積アウト'],[0,'0アウト'],[1,'1アウト'],[2,'2アウト']],config.outs[oldKey]??'');
   function countVisibility(){
+   if(config.version===2){
+    count.hidden=true;count.style.display='none';
+    const old=before48(doc,group,h,+at.value);
+    for(const [i,input] of inputs){
+     const r=roster[i];input.parentNode.firstChild.textContent=r.row+'番 '+r.name+'　'+(old[i]??'控え')+' → ';
+    }
+    return
+   }
    const original=sc47Check(doc).summary.plates;
    const index=Number(at.value),prev=h.cells[index-2],cell=h.cells[index-1];
    const pitcher=c=>original[h.half+'-'+c.row+'-'+c.col]?.pitcher;
@@ -1057,8 +1158,17 @@ function sc47Editor(source,existing=null){
    const field=select(label,[['','変更なし'],...Array.from({length:9},(_,i)=>[i+1,String(i+1)])],group.find(e=>e.id===i)?.mark??'');
    inputs.set(i,field);if(i===id)label.className='focus47';
   }
-  at.onchange=countVisibility;
-  for(const input of inputs.values())input.onchange=countVisibility;
+  const already=sc47Plan(doc).events,manual=new Map();
+  function merge(){
+   for(const [i,input] of inputs){
+    const target=already.find(e=>e.id===i&&e.inning===h.inning&&e.half===h.half&&e.seq===+at.value);
+    input.value=manual.get(i)??group.find(e=>e.id===i)?.mark??target?.mark??'';
+   }
+   countVisibility()
+  }
+  destination.onchange=()=>{h=halves.find(x=>x.key===destination.value);at.replaceChildren(...h.cells.map((c,i)=>new Option((i+1)+'人目（'+c.row+'番）',i+1)));merge()};
+  at.onchange=merge;merge();
+  for(const [i,input] of inputs)input.onchange=()=>{manual.set(i,input.value);countVisibility()};
   countVisibility();
   const spare=existing?[]:getRoster().filter(n=>!roster.some(p=>p.name===n));
   const additions=el('div',undefined,d),bench=[];
@@ -1068,7 +1178,7 @@ function sc47Editor(source,existing=null){
    const order=select(line,Array.from({length:9},(_,i)=>[i+1,(i+1)+'番']),roster[id]?.row||1);
    const pos=select(line,Array.from({length:9},(_,i)=>[i+1,'守備 '+(i+1)]),1);
    bench.push({who,order,pos});
-   const update=()=>{countVisibility();if(Number(at.value)>1&&bench.some(x=>x.who.value&&x.pos.value==='1'))count.hidden=false};
+   const update=()=>{countVisibility();if(existing&&Number(at.value)>1&&bench.some(x=>x.who.value&&x.pos.value==='1'))count.hidden=false};
    who.onchange=pos.onchange=update;
   });
   const note=el('p','',d);
@@ -1076,7 +1186,7 @@ function sc47Editor(source,existing=null){
    if(!at.value&&!cancel)return;
    const copy=structuredClone(doc),rows=copy[own].roster;
    const edits=sc47Plan(copy),next=Number(at.value);
-   const keep=edits.events.filter(e=>!group.some(g=>e.id===g.id&&e.index===g.index));
+   const keep=edits.events.filter(e=>(cancel||e.inning!==h.inning||e.half!==h.half||e.seq!==next)&&!group.some(g=>e.id===g.id&&e.index===g.index));
    const removed=new Set();
    for(const [i,input] of inputs){
     if(!cancel&&input.value){
@@ -1112,6 +1222,13 @@ function sc47Editor(source,existing=null){
     if(count.value!=='')copy.sc47.outs[h.key+'-'+next]=Number(count.value);
    }
    const check=sc47Check(copy);
+   if(config.version===2){
+    const problems=check.errors.filter(x=>x.event||x.h?.defense&&!x.cell||!x.cell&&/重複|先発|打者不在/.test(x.text));
+    const block=problems.filter(x=>x.event?x.event.inning===h.inning&&x.event.seq===next:!x.h||x.h.inning<h.inning||x.h.key===h.key&&x.seq<=next);
+    if(!cancel&&block.length){note.style.color='#d22';note.textContent=block.map(x=>x.text).join(' ／ ');note.scrollIntoView({block:'center'});return}
+    if(problems.length&&!confirm('未確定の配置があります。下書きに戻しますか？\n'+problems.map(x=>x.text).join('\n')))return;
+    roster.splice(0,roster.length,...copy[own].roster);d.close();save();return;
+   }
    const conflicts=check.errors.filter(x=>x.h?.key===h.key&&/重複|不足|欠落|守備|逆行|累積/.test(x.text));
    if(!cancel&&conflicts.length&&!confirm(conflicts.map(x=>x.text).join('\n')+'\n修正途中として保存しますか？'))return;
    roster.splice(0,roster.length,...copy[own].roster);config.outs=copy.sc47.outs;
@@ -1125,7 +1242,7 @@ function sc47Editor(source,existing=null){
   const options=h.cells.flatMap((c,i)=>c.row===r.row?[[i+1,(i+1)+'人目・原本'+c.col+'列']]:[]);
   for(const [seq,label] of options)btn(d,label+' を確認',()=>{d.close();correct(h.half,h.cells[seq-1])});
   if(existing||!options.length)return;
-  const name=select(d,getRoster().map(n=>[n,n]),'');
+  const name=select(d,[['','出場選手を選択'],...getRoster().map(n=>[n,n])],'');
   const kind=select(d,[['PH','代打 PH'],['PR','代走 PR']],'PH');
   const at=select(d,options,options[0][0]);
   btn(d,'同じ打順に追加',()=>{
@@ -1146,17 +1263,18 @@ function sc47Editor(source,existing=null){
    return;
   }
   const d=panel(c.inning+'回 '+c.row+'番・'+c.col+'列');
-  const draft=structuredClone(c);
+  const draft=structuredClone(c),boxes={},hint=el('div',undefined,d);
+  const update=()=>runnerPanel48(hint,doc[half].cells,draft,boxes,update);
   for(const [key,label] of Object.entries({bottom_right:'打席結果',pitch_count:'投球数',pitch_marks:'投球記号',total_bases:'塁打',upper_right:'一→二',upper_left:'二→三',bottom_left:'三→本',center:'中央'})){
    const line=el('label',label,d),input=el('input',undefined,line);input.value=c[key]??'';
    if(['pitch_count','total_bases'].includes(key))input.type='number';
-   input.oninput=()=>draft[key]=input.type==='number'?(input.value===''?null:input.valueAsNumber):input.value;
+   boxes[key]=input;input.oninput=()=>{draft[key]=input.type==='number'?(input.value===''?null:input.valueAsNumber):input.value;clean48(draft);update()};
    if(!key.startsWith('pitch')&&key!=='total_bases'){
     const color=select(line,[['','色未指定'],['black','黒'],['red','赤'],['blue','青']],draft.colors?.[key]||'');
-    color.onchange=()=>{draft.colors??={};if(color.value)draft.colors[key]=color.value;else delete draft.colors[key]};
+    color.onchange=()=>{draft.colors??={};if(color.value)draft.colors[key]=color.value;else delete draft.colors[key];update()};
    }
   }
-  btn(d,'内容を確認して反映',()=>{
+  update();btn(d,'内容を確認して反映',()=>{clean48(draft);
    sc46CellNormalize(draft);const issues=sc46CellIssues(draft,true);if(issues.length)return alert(issues.join('\n'));
    if(/^[89]$/.test(draft.bottom_right)&&draft.total_bases===0&&draft.colors?.bottom_right==='black'){
     if(!confirm('この単独記号が原本でアウトと確認できましたか？'))return;
@@ -1168,6 +1286,9 @@ function sc47Editor(source,existing=null){
  function render(){
   const left=body.querySelector('.scroll47')?.scrollLeft||0;
   body.replaceChildren();const report=sc47Check(doc);
+  if(!existing&&!source.detail_received){
+   report.errors=report.errors.filter(x=>!x.cell||x.text.includes('打順の連続性'));report.warnings=[];
+  }
   el('h2','出場・守備交代表',body);
   el('p',[doc.date,doc.opponent,doc.class,own==='upper'?'先攻':'後攻'].join(' ／ '),body);
   el('p','青は攻撃、緑は守備。黄色は変更箇所。選手名で先発を修正できます。',body);
@@ -1187,6 +1308,11 @@ function sc47Editor(source,existing=null){
   };
   function player(id){
    const r=roster[id],d=panel(r.name+' ／ '+r.row+'番');
+   if(!existing&&report.starters.get(r.row)?.id!==id){
+    btn(d,'この試合の途中出場を取り消す',()=>{if(confirm('この選手の交代を外し、後続の配置を再確認しますか？')){roster.splice(id,1);d.close();save()}});
+    const slot=select(d,Array.from({length:9},(_,i)=>[i+1,(i+1)+'番に変更']),r.row);
+    btn(d,'途中出場の打順を反映',()=>{if(slot.value){r.row=+slot.value;roster.splice(id,1);roster.splice(roster.findLastIndex(x=>x.row===r.row)+1,0,r);d.close();save()}});
+   }
    const first=report.starters.get(r.row)?.id===id;
    if(!existing){
     const names=[...new Set([r.name,...getRoster()])];
@@ -1227,15 +1353,15 @@ function sc47Editor(source,existing=null){
    }
   }
   wrap.scrollLeft=left;
-  el('h3','半回終了時のアウト数',body);
-  const ends=el('div',undefined,body);ends.className='ends47';
+  const ends=el('div',undefined,body);if(config.version!==2){el('h3','半回終了時のアウト数',body);
+  ends.className='ends47';
   for(const h of report.halves.filter(h=>h.cells.length)){
    const line=el('label',h.label,ends);
    const end=select(line,[3,2,1,0].map(n=>[n,n+'アウト']),config.ends[h.key]??3);
    end.setAttribute('aria-label',h.label+'終了時アウト数');
    end.onchange=()=>{config.ends[h.key]=Number(end.value);save()};
   }
-  const {pitchers,scores}=report.summary;
+  }const {pitchers,scores}=report.summary;
   el('h3','投手別集計',body);
   const pwrap=el('div',undefined,body);pwrap.className='scroll47';
   const ptable=el('table',undefined,pwrap),tr=el('tr',undefined,ptable);
@@ -1244,7 +1370,7 @@ function sc47Editor(source,existing=null){
   function row(label,p){
    const line=el('tr',undefined,ptable);el('th',label,line);
    for(const k of ['outs','bf','pitches','hits','k','bb','hp']){
-    el('td',k==='outs'?sc47Innings(p[k]||0):String(p[k]||0),line);
+    el('td',k==='outs'?(config.version===2?'ST集計':sc47Innings(p[k]||0)):String(p[k]||0),line);
     if(p!==total)total[k]=(total[k]||0)+p[k];
    }
   }
@@ -1281,7 +1407,7 @@ function sc47Editor(source,existing=null){
     alert('試合情報・得点・打席構造を確認してください');
    }).className=style;
   }
-  const finish=btn(body,existing?'修正内容をSTで確認':'確定JSONを保存・共有',()=>{
+  if(!existing&&!source.detail_received)return;const finish=btn(body,existing?'修正内容をSTで確認':'確定JSONを保存・共有',()=>{
    try{
     const check=sc47Check(doc);if(check.errors.length)return render();
     const uncertain=check.warnings.filter(w=>w.h&&w.text.includes('終了数')&&config.ends[w.h.key]==null);
@@ -1289,21 +1415,33 @@ function sc47Editor(source,existing=null){
      if(!confirm(item.h.label+' は3アウトで終了しましたか？ 途中終了の場合はキャンセルし、終了時のアウト数を選択してください。'))return;
      config.ends[item.h.key]=3;
     }
-    if(!confirm('原本の得点、走塁、終了アウト数と要確認 '+check.warnings.length+'件を確認済みですか？'))return;
+    if(!confirm('原本の得点、走塁、配置と要確認 '+check.warnings.length+'件を確認済みですか？'))return;
     const out=sc46PrepareExport(doc);
     if(existing){
      out.upper.cells=structuredClone(source.upper.cells);out.lower.cells=structuredClone(source.lower.cells);
     }
-    if(!existing)out.version='47';
+    if(!existing){
+     out.version='48';delete out.st148;
+     const first=new Map([...check.starters].map(([row,x])=>[x.id,0]));
+     const order=new Map();
+     for(const e of check.events.filter(e=>!e.index).sort((a,b)=>a.inning-b.inning||(a.half==='lower')-(b.half==='lower')||a.seq-b.seq||Number(a.mark==='PR')-Number(b.mark==='PR'))){
+      const slot=roster[e.id].row;order.set(slot,(order.get(slot)||0)+1);first.set(e.id,order.get(slot));
+     }
+     out[own].roster.forEach((r,i)=>{r.substitution_order=first.get(i);r.substitution=!!r.substitution_order});
+    }
     if(!existing){
      const onFile=new Set(getRoster().map(n=>n.normalize('NFKC').replace(/\s/g,'')));
      const missing=roster.filter(r=>onFile.size&&!onFile.has(r.name.normalize('NFKC').replace(/\s/g,'')));
      if(missing.length)throw Error('端末名簿を確認してください。'+missing.map(x=>x.name).join('、'));
     }
-    out.sc47={...config,version:1,checked:true,...check.summary};
+    out.sc47={...config,version:config.version===2?2:1,checked:true,...check.summary};
+    if(out.sc47.version===2){
+     delete out.sc47.ends;delete out.sc47.outs;delete out.sc47.segments;delete out.sc47.pitchers;
+     for(const half of ['upper','lower'])for(const cell of out[half].cells)clean48(cell);
+    }
     if(existing){
      sessionStorage.setItem('st47-return',JSON.stringify({...existing,doc:out,key}));
-     location.assign('./stats.html?v=1243');return;
+     location.assign('./stats.html?v=1250');return;
     }
     if(result?.match_id!==out.match_id||session?.image_id!==out.image_id)throw Error('試合または画像IDが変わりました');
     result=out;saveNow().catch(saveError);close();showReview();
