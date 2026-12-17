@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v61</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v62</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
 #review .preview::before,#review .preview::after{content:"";position:absolute;pointer-events:none}
 #review .preview::before{left:16%;right:0;top:50%;border-top:1px dashed #999}
 #review .preview::after{left:58%;top:0;bottom:0;border-left:1px dashed #999;z-index:0}
@@ -1022,6 +1022,26 @@ function allocateOuts60(events,pitching,key){
  for(const span of spans){segments.push({key,id:span.id,outs:span.uncertain?null:span.outs});if(span.start>1){const low=events.filter(e=>e.hi<span.start).length,high=events.filter(e=>e.lo<span.start).length;if(low===high)boundaries[key+'-'+span.start]=low;}}
  return {counts,unknown,segments,boundaries};
 }
+function pitcherBoundaries62(pitching,key,manual,end){
+ const spans=[];for(let i=1;i<pitching.length;i++){
+  const id=pitching[i];if(id==null)return null;
+  const last=spans.at(-1);if(last&&last.id===id)last.end=i;else spans.push({id,start:i,end:i});
+ }
+ if(!spans.length)return null;
+ const missing=[],invalid=[],boundaries={},counts={},segments=[];let prev=0;
+ for(const span of spans.slice(1)){
+  const k=key+'-'+span.start,n=manual[k];
+  if(!Number.isInteger(n)||n<0||n>2){missing.push(span.start);continue;}
+  boundaries[k]=n;if(n<prev||(end!=null&&n>end))invalid.push(span.start);prev=n;
+ }
+ if(!missing.length&&!invalid.length&&end!=null){
+  for(let i=0;i<spans.length;i++){
+   const a=spans[i],n=(i+1<spans.length?boundaries[key+'-'+spans[i+1].start]:end)-(i?boundaries[key+'-'+a.start]:0);
+   counts[a.id]=(counts[a.id]||0)+n;segments.push({key,id:a.id,outs:n});
+  }
+ }
+ return {missing,invalid,boundaries,counts,segments,unknown:[]};
+}
 function sc47Check(doc) {
  const own=doc.our_side,opp=own==='upper'?'lower':'upper',roster=doc[own].roster;
  const {starters,events}=sc47Plan(doc),live=new Map(starters);
@@ -1170,7 +1190,12 @@ function sc47Check(doc) {
    plates[cellId]={seq,pitcher:id,field};
   }
   if(defense){
-   const allocated=allocateOuts60(outEvents,pitching,key);
+   const manual=pitcherBoundaries62(pitching,key,config.pitcherOuts62||{},doc.detail_received||config.checked?end:null);
+   if(manual){
+    for(const seq of manual.missing)issue(label+' '+seq+'人目 投手交代時のアウト数を③で設定',{h,seq,pitcherBoundary62:true});
+    for(const seq of manual.invalid)issue(label+' '+seq+'人目 投手交代時のアウト数と記録を確認',{h,seq,pitcherBoundary62:true});
+   }
+   const allocated=manual&&manual.segments.length?manual:allocateOuts60(outEvents,pitching,key);
    for(const [id,n] of Object.entries(allocated.counts))pitchers[id].outs+=n;
    segments.push(...allocated.segments);unallocatedOuts.push(...allocated.unknown);
    Object.assign(autoOuts,allocated.boundaries);
@@ -1219,7 +1244,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
   }
  }catch{}
  const config=doc.sc47??={};config.version=3;config.checked=false;
- config.ends??={};config.outs??={};config.scores??={};
+ config.ends??={};config.outs??={};config.scores??={};config.pitcherOuts62??={};
  const roster=doc[own].roster;
  const box=el(stage?'div':'dialog',undefined,stage?R:document.body);box.className=stage?'sheet47 stage50':'sheet47';
  const title=el('div',undefined,box);title.className='top47';
@@ -1265,7 +1290,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
   const halves=sc47Check(doc).halves.filter(x=>x.defense&&x.cells.length);
   const destination=select(d,halves.map(x=>[x.key,x.label]),h.key);
   const at=select(d,h.cells.map((c,i)=>[i+1,(i+1)+'人目から（'+c.row+'番）']),seq);
-  const count=select(d,[['','投手交代時の累積アウト'],[0,'0アウト'],[1,'1アウト'],[2,'2アウト']],config.outs[oldKey]??'');
+  const count=select(d,[['','投手交代時の累積アウト'],[0,'0アウト'],[1,'1アウト'],[2,'2アウト']],config.pitcherOuts62[oldKey]??'');count.setAttribute('aria-label','投手交代時のアウト数');
   function countVisibility(){
    {
     const old=before48(doc,group,h,+at.value);
@@ -1276,8 +1301,11 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
    
    const index=Number(at.value),prev=h.cells[index-2],cell=h.cells[index-1];
    
+   const old=before48(doc,group,h,index);
+   const previousPitcher=Object.keys(old).find(i=>String(old[i])==='1');
    const chosen=[...inputs].find(([,v])=>v.value==='1')?.[0];
-   count.hidden=true;
+   const benchPitcher=bench.some(x=>x.who.value&&x.pos.value==='1');
+   count.hidden=optional||index<=1||(!benchPitcher&&(chosen==null||String(chosen)===previousPitcher));
    count.style.display=count.hidden?'none':'block';
   }
   el('p','同時に動く選手をすべて指定してください。空欄は変更なし。',d);
@@ -1288,7 +1316,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
    inputs.set(i,field);if(i===id)label.className='focus47';
   }
   const already=sc47Plan(doc).events,manual=new Map(),bench=[];
-  function merge(){count.value=config.outs[h.key+'-'+at.value]??'';
+  function merge(){count.value=config.pitcherOuts62[h.key+'-'+at.value]??'';
    for(const [i,input] of inputs){
     const target=already.find(e=>e.id===i&&e.inning===h.inning&&e.half===h.half&&e.seq===+at.value);
     input.value=manual.get(i)??group.find(e=>e.id===i)?.mark??target?.mark??'';
@@ -1308,7 +1336,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
    const pos=select(line,Array.from({length:9},(_,i)=>[i+1,'守備 '+(i+1)]),1);
    bench.push({who,order,pos});
    const update=()=>{countVisibility();};
-   who.onchange=pos.onchange=update;
+   who.onchange=pos.onchange=order.onchange=update;countVisibility();
   });
   const note=el('p','',d);
   const marker=JSON.stringify([signature,doc[own].roster,oldKey]);
@@ -1329,6 +1357,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
    }catch{info.textContent='一時保存失敗'}});
   function apply(cancel){
    if(!at.value&&!cancel)return;
+   if(!cancel&&!count.hidden&&!['0','1','2'].includes(count.value)){note.textContent='投手交代時のアウト数（0・1・2）を選択してください';count.focus();return;}
    const copy=structuredClone(doc),rows=copy[own].roster;
    const edits=sc47Plan(copy),next=Number(at.value);
    const keep=edits.events.filter(e=>e.mark&&(cancel||e.inning!==h.inning||e.half!==h.half||e.seq!==next)&&!group.some(g=>e.id===g.id&&e.index===g.index));
@@ -1363,22 +1392,22 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
     const row=Number(order.value),index=copy[own].roster.findLastIndex(r=>r.row===row);
     copy[own].roster.splice(index+1,0,{name:who.value,row,positions:pos.value,substitution:true,position_timings:[{inning:h.inning,side:h.half,kind:next===1?'defense_start':'守備交代',batter_index:next}]});
    }
-   if(group.length)delete copy.sc47.outs[oldKey];
+   if(group.length){delete copy.sc47.outs[oldKey];delete copy.sc47.pitcherOuts62[oldKey];}
    if(!cancel&&next>1){
-    delete copy.sc47.outs[h.key+'-'+next];
-    if(!count.hidden&&count.value!=='')copy.sc47.outs[h.key+'-'+next]=Number(count.value);
+    delete copy.sc47.outs[h.key+'-'+next];delete copy.sc47.pitcherOuts62[h.key+'-'+next];
+    if(!count.hidden&&count.value!=='')copy.sc47.pitcherOuts62[h.key+'-'+next]=Number(count.value);
    }
    const check=sc47Check(copy);
    if(config.version===3){
-    const problems=check.errors.filter(x=>!x.autoOutAmbiguous&&(x.event?.mark||x.h?.defense&&!x.cell||!x.cell&&/重複|先発|打者不在/.test(x.text)));
+    const problems=check.errors.filter(x=>!x.pitcherBoundary62&&!x.autoOutAmbiguous&&(x.event?.mark||x.h?.defense&&!x.cell||!x.cell&&/重複|先発|打者不在/.test(x.text)));
     const block=problems.filter(x=>x.event?x.event.inning===h.inning&&x.event.seq===next:!x.h||x.h.inning<h.inning||x.h.key===h.key&&x.seq<=next);
     if(!optional&&!cancel&&block.length){note.style.color='#d22';note.textContent=block.map(x=>x.text).join(' ／ ');note.scrollIntoView({block:'center'});return}
     if(!optional&&problems.length&&!confirm('未確定の配置があります。下書きに戻しますか？\n'+problems.map(x=>x.text).join('\n')))return;
-    roster.splice(0,roster.length,...copy[own].roster);config.outs=copy.sc47.outs;try{localStorage.removeItem(scratch)}catch{}d.close();save();return;
+    roster.splice(0,roster.length,...copy[own].roster);config.outs=copy.sc47.outs;config.pitcherOuts62=copy.sc47.pitcherOuts62;try{localStorage.removeItem(scratch)}catch{}d.close();save();return;
    }
    const conflicts=check.errors.filter(x=>x.h?.key===h.key&&/重複|不足|欠落|守備|逆行|累積/.test(x.text));
    if(!cancel&&conflicts.length&&!confirm(conflicts.map(x=>x.text).join('\n')+'\n修正途中として保存しますか？'))return;
-   roster.splice(0,roster.length,...copy[own].roster);config.outs=copy.sc47.outs;
+   roster.splice(0,roster.length,...copy[own].roster);config.outs=copy.sc47.outs;config.pitcherOuts62=copy.sc47.pitcherOuts62;
    d.close();save();
   }
   btn(d,'まとめて反映',()=>apply(false));
@@ -1558,7 +1587,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
       const line=el('span',undefined,b);line.className='changeLine57';
       if(!m){line.textContent=raw;continue}
       const mark=el('span',m[1].trim(),line);mark.className='mark57';
-      if(Number(m[2])!==1){const time=el('span',m[2]+'人目',line);time.className='time57'}
+      if(Number(m[2])!==1){const n=config.pitcherOuts62[h.key+'-'+m[2]];const time=el('span',m[2]+'人目'+(m[1].trim()==='1'?(Number.isInteger(n)?'・'+n+'死':'・要'):'') ,line);time.className='time57'}
      }
     }
    }
@@ -1602,7 +1631,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
   row('合計',total);
   if(report.summary.unallocatedOuts.length)el('p','投手別投球回の一部は未確定です。打席・走塁記録は保存できます。',body);
   el('h3','登録前チェック',body);
-  el('p','赤は登録不可、黄は確認後に登録可能。取得アウト数は原本の記号から自動集計します。',body);
+  el('p','赤は登録不可、黄は確認後に登録可能。取得アウト数は原本の記号と③の投手交代時アウト数から自動集計します。',body);
   el('p','先発 '+report.starters.size+'人 ／ 途中 '+(roster.length-report.starters.size)+'人 ／ 赤丸得点 '+scores.upper+' 対 '+scores.lower,body);
   for(const half of ['upper','lower']){
    const score=el('input',undefined,el('label',(half==='upper'?'先攻':'後攻')+'の原本得点',body));score.type='number';score.min=0;score.placeholder='原本と照合';score.value=config.scores[half]??'';
@@ -1645,7 +1674,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
     if(existing){
      out.upper.cells=structuredClone(source.upper.cells);out.lower.cells=structuredClone(source.lower.cells);
     }
-    out.version='49';out.sc_app_version='61';if(!existing){delete out.st148;
+    out.version='49';out.sc_app_version='62';if(!existing){delete out.st148;
      const first=new Map([...check.starters].map(([row,x])=>[x.id,0]));
      const order=new Map();
      for(const e of check.events.filter(e=>!e.index).sort((a,b)=>a.inning-b.inning||(a.half==='lower')-(b.half==='lower')||a.seq-b.seq||Number(a.mark==='PR')-Number(b.mark==='PR'))){
