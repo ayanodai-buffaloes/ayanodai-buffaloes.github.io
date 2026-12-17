@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v60</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v61</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
 #review .preview::before,#review .preview::after{content:"";position:absolute;pointer-events:none}
 #review .preview::before{left:16%;right:0;top:50%;border-top:1px dashed #999}
 #review .preview::after{left:58%;top:0;bottom:0;border-left:1px dashed #999;z-index:0}
@@ -615,7 +615,7 @@ function offerDownload(blob,name){sc46ClosePosition();let panel=el('section',und
 function detailKeys(d){return d.cells.map(c=>`${c.row},${c.col},${c.inning}`).sort().join(';')}
 
 // SC v46: approved master rules and strict export boundary.
-const sc46Master="SC v46 判読記号マスター（既存ルールの再掲・補強）\n上段=先攻=upper、下段=後攻=lower。物理10行9列。回と物理列は別。全打席を確定構造どおり読む。\n位置は打席枠の菱形を基準に固定する。右下 bottom_right=打席結果、右上 upper_right=一塁→二塁、左上 upper_left=二塁→三塁、左下 bottom_left=三塁→本塁、center=中央。左細欄は投球記号と投球数。各領域を個別に読み、隣接領域の記号を転記しない。境界が不明なら needs_review=true、notes に位置と理由。守備番号や括弧数字の意味を想像して別領域に移さない。\n打席結果：K=見逃し三振、Ⓚ=空振り三振（丸囲みK、○K、〇KはⓀとして出力）。丸付きKをKや投球の○に分解しない。反転K（ꓘ）は当チームの振り逃げ記号。原本の反転Kを保持し、打者アウトの場合は中央アウト記号と走塁記号を確認。振り逃げの成否を推測しない。FC5-4、FC 5-4、5-4FC、5-4 FCは同じ野選記号として扱い、原本表記を保持する。守備番号1〜9、連結番号、B=四球、DB=死球、FC=野選、E=失策、□=犠打（成功）、犠飛は区別。上括弧（⌒・∩）付き守備番号は赤色かつ塁打1〜4なら安打、黒色かつ塁打0なら飛球アウト。下括弧（∪・⌣）付き連結守備番号（例：∪1-3）は黒色・塁打0ならゴロアウト。原本の形・色を保つ。手書きで不明な記号の意味や結果を創作しない。\n中央：空欄、Ⅰ・Ⅱ・Ⅲ（アウト）、○（生還は赤色）、ℓ（残塁）のみ。R、L、Hなどを新規に創作しない。ASCII I/II/IIIは対応するローマ数字に転記する。原本の○をRに変換しない。生還と打点・塁打を混同しない。\n走塁：S=盗塁、WP=暴投、PB=捕逸、TO=タッチアウト、FO=フォースアウト、CS=盗塁失敗、丸囲みケ=牽制（互換表記ケ）。BK・守備番号・進塁矢印・丸数字・括弧数字等は原本の位置と表記を維持する。牽制のみからアウトを推定しない。TO/FOだけから盗塁失敗・牽制殺を推定しない。1から始まる守備番号は投手、2は捕手。失策で進塁した場合とアウトを区別する。Sに付く数字・括弧数字を塁番号と勝手に決めつけない。記号が示す進塁元は記入された領域による。\n投球：ー=ボール、●=空振り、○=見逃しストライク、V=ファール。pitch_marks はこの4文字だけ、1球ずつ投球順。括弧内総投球数優先。打撃アクションで記号数が総投球数より1少ない場合、集計上のみ最終球ストライク補完。AIは原本にない投球記号を追加しない。不一致・不明は理由付き要確認。\n塁打：菱形の辺の赤線を直接確認。右下のみ1、右下＋右上2、さらに左上3、さらに左下4。赤線なし0。不明null。守備番号下の線、進塁の最終到達塁、中央の丸から推定しない。\n色は red/blue/black の3種類。赤安打の守備番号を黒にしない。各領域の色を確認。色が混在して単一色で表現できないときは原本を転記し要確認とする。\n最終チェック：上下の全確定打席を一度ずつ、ID・row/col/inning一致、守備交代・選手情報を変えない。全打席の右下を再拡大しK/Ⓚを点検。中央を独立確認しRを排除。右上と左上の記号を原本と1対1照合。左下も独立確認。投球数と塁打を確認。空欄は空文字、判別不能は要確認、塁打/球数不明はnull（0を捏造しない）。詳細JSONの必須キーと色、ID、座標を確認してファイル1個のみ返す。成績計算禁止。例のID・記号は実データとして流用しない。\nこの資料はv001マスターとv45画面の既存ルールを基礎に作成。ここに意味が定義されていない記号は独断で解釈しない。";
+const sc46Master="SC v46 判読記号マスター（既存ルールの再掲・補強）\n上段=先攻=upper、下段=後攻=lower。物理10行9列。回と物理列は別。全打席を確定構造どおり読む。\n位置は打席枠の菱形を基準に固定する。右下 bottom_right=打席結果、右上 upper_right=一塁→二塁、左上 upper_left=二塁→三塁、左下 bottom_left=三塁→本塁、center=中央。左細欄は投球記号と投球数。各領域を個別に読み、隣接領域の記号を転記しない。境界が不明なら needs_review=true、notes に位置と理由。守備番号や括弧数字の意味を想像して別領域に移さない。\n打席結果：K=見逃し三振、Ⓚ=空振り三振（丸囲みK、○K、〇KはⓀとして出力）。丸付きKをKや投球の○に分解しない。反転K（ꓘ）は当チームの振り逃げ記号。原本の反転Kを保持し、打者アウトの場合は中央アウト記号と走塁記号を確認。振り逃げの成否を推測しない。FC5-4、FC 5-4、5-4FC、5-4 FCは同じ野選記号として扱い、原本表記を保持する。守備番号1〜9、連結番号、B=四球、DB=死球、FC=野選、E=失策、□=犠打（成功）、犠飛は区別。上括弧（⌒・∩）付き守備番号は赤色かつ塁打1〜4なら安打、黒色かつ塁打0なら飛球アウト。下括弧（∪・⌣）付き守備番号も赤色かつ塁打1〜4なら安打（例：∪7・赤・1は単打）。上下括弧付きでもEを含む守備番号（例：∪1E、∪5-3E）は黒色・塁打0ならエラー出塁、FC付きは野選。下括弧付き連結守備番号（例：∪1-3）はE・FCがなく黒色・塁打0ならゴロアウト。括弧の前後位置や空白は集計上のみ正規化する。原本の形・色を保つ。手書きで不明な記号の意味や結果を創作しない。\n中央：空欄、Ⅰ・Ⅱ・Ⅲ（アウト）、○（生還は赤色）、ℓ（残塁）のみ。R、L、Hなどを新規に創作しない。ASCII I/II/IIIは対応するローマ数字に転記する。原本の○をRに変換しない。生還と打点・塁打を混同しない。\n走塁：S=盗塁、WP=暴投、PB=捕逸、TO=タッチアウト、FO=フォースアウト、CS=盗塁失敗、丸囲みケ=牽制（互換表記ケ）。BK・守備番号・進塁矢印・丸数字・括弧数字等は原本の位置と表記を維持する。牽制のみからアウトを推定しない。TO/FOだけから盗塁失敗・牽制殺を推定しない。1から始まる守備番号は投手、2は捕手。失策で進塁した場合とアウトを区別する。Sに付く数字・括弧数字を塁番号と勝手に決めつけない。記号が示す進塁元は記入された領域による。\n投球：ー=ボール、●=空振り、○=見逃しストライク、V=ファール。pitch_marks はこの4文字だけ、1球ずつ投球順。括弧内総投球数優先。打撃アクションで記号数が総投球数より1少ない場合、集計上のみ最終球ストライク補完。AIは原本にない投球記号を追加しない。不一致・不明は理由付き要確認。\n塁打：菱形の辺の赤線を直接確認。右下のみ1、右下＋右上2、さらに左上3、さらに左下4。赤線なし0。不明null。守備番号下の線、進塁の最終到達塁、中央の丸から推定しない。\n色は red/blue/black の3種類。赤安打の守備番号を黒にしない。各領域の色を確認。色が混在して単一色で表現できないときは原本を転記し要確認とする。\n最終チェック：上下の全確定打席を一度ずつ、ID・row/col/inning一致、守備交代・選手情報を変えない。全打席の右下を再拡大しK/Ⓚを点検。中央を独立確認しRを排除。右上と左上の記号を原本と1対1照合。左下も独立確認。投球数と塁打を確認。空欄は空文字、判別不能は要確認、塁打/球数不明はnull（0を捏造しない）。詳細JSONの必須キーと色、ID、座標を確認してファイル1個のみ返す。成績計算禁止。例のID・記号は実データとして流用しない。\nこの資料はv001マスターとv45画面の既存ルールを基礎に作成。ここに意味が定義されていない記号は独断で解釈しない。";
 const sc46Readme="保護者向け：初めての作業でも、このZIP単体で判読依頼できます。\n1. SCで写真/PDFを開く。①位置メニューで上下四隅を合わせ、初回判読ZIP出力。\n2. 新しいAIチャットにZIPを添付するだけ（コメント入力不要）。ZIPを開けないAIには展開した全ファイルを添付する。AIに選手や他人の情報を不必要に公開しない。\n3. 初回JSONをSCで取り込み、②打席・③交代を原本と比較し、自軍の交代表を確定。相手の選手情報は任意。\n4. 詳細判読ZIP出力→同様にAIへ依頼→詳細JSONをSCへ取り込み。④詳細で原本と比較。丸K、中央、進塁位置を重点確認。\n5. すべて確認し⑤最終確認から確定JSONを保存。STへ取り込むのは確定JSONだけ。\n6. エラー時は初期化・削除せず、対象試合をバックアップしてから、同一IDのZIP/JSONか確認。AIが資料を読めない場合、無理に推定させない。\n原本・名簿・JSON・ZIPは公開GitHubへアップロードしない。公開するのはscorebook.htmlだけ。";
 const sc46Checklist="□ ZIP内の全資料を実際に読む。原本と罫線の画像ID・物理行列を一致させる。\n□ 確定済みの行列・回・選手・守備交代を変更しない。全打席を重複なく返す。\n□ 右下のKとⓀを全打席再確認。投球欄の○と混同しない。\n□ 中央は指定5種類（空欄可）、生還は赤○。Rを作らない。\n□ 右上1→2、左上2→3、左下3→本の記号を独立比較。位置を推測移動しない。\n□ 投球記号4種類、球数、赤い菱形辺、色を確認。判別不能を要確認にする。\n□ JSON形式、ID、全キー、座標、型を確認。例のIDは流用禁止。";
 const sc46Guide="<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"520\" viewBox=\"0 0 800 520\"><rect width=\"800\" height=\"520\" fill=\"white\"/><g fill=\"#15233d\" font-family=\"sans-serif\" font-size=\"20\"><text x=\"25\" y=\"30\" font-size=\"24\" font-weight=\"bold\">SC v46 — schematic (not an actual scorebook)</text><text x=\"25\" y=\"55\" font-size=\"16\">Read each field separately. Never copy a mark into the neighboring field.</text><rect x=\"25\" y=\"75\" width=\"455\" height=\"365\" fill=\"#f9fafc\" stroke=\"#15233d\" stroke-width=\"2\"/><path d=\"M95 75V440M95 257H480M288 75V440\" stroke=\"#90a4ae\" stroke-dasharray=\"5 5\"/><path d=\"M288 153L391 257 288 361 185 257Z\" fill=\"white\" stroke=\"#263b56\" stroke-width=\"2\"/><path d=\"M288 361L391 257\" fill=\"none\" stroke=\"#c72431\" stroke-width=\"5\"/><text x=\"35\" y=\"105\" font-size=\"15\">Pitch</text><text x=\"43\" y=\"144\">ー</text><text x=\"43\" y=\"173\">●</text><text x=\"43\" y=\"202\">○</text><text x=\"43\" y=\"231\">V</text><text x=\"35\" y=\"420\">(4)</text><text x=\"110\" y=\"112\" font-size=\"17\">upper_left</text><text x=\"120\" y=\"139\" font-size=\"17\">2 → 3</text><text x=\"350\" y=\"112\" font-size=\"17\">upper_right</text><text x=\"365\" y=\"139\" font-size=\"17\">1 → 2</text><text x=\"257\" y=\"248\" font-size=\"16\">center</text><text x=\"276\" y=\"284\" fill=\"#c72431\" font-size=\"30\">○</text><text x=\"110\" y=\"390\" font-size=\"17\">bottom_left</text><text x=\"120\" y=\"419\" font-size=\"17\">3 → home</text><text x=\"344\" y=\"390\" font-size=\"17\">bottom_right</text><text x=\"346\" y=\"419\" font-size=\"17\">batting result</text><text x=\"500\" y=\"102\" font-weight=\"bold\">Strikeout marks</text><text x=\"510\" y=\"158\" font-size=\"34\">K</text><text x=\"552\" y=\"157\" font-size=\"17\">called strikeout</text><circle cx=\"522\" cy=\"211\" r=\"22\" stroke=\"#15233d\" stroke-width=\"2\" fill=\"none\"/><text x=\"510\" y=\"224\" font-size=\"34\">K</text><text x=\"552\" y=\"215\" font-size=\"17\">swinging strikeout</text><text x=\"500\" y=\"270\" font-weight=\"bold\">Center</text><text x=\"505\" y=\"310\">I / II / III / ○ / ℓ</text><text x=\"505\" y=\"350\" fill=\"#c72431\">R is NOT allowed.</text><text x=\"500\" y=\"395\" font-size=\"17\">Red diamond edge: 1 base</text><text x=\"25\" y=\"475\" font-size=\"17\">The red edge is a hit-base guide; the center circle is a separate symbol.</text></g></svg>";
@@ -880,18 +880,19 @@ next.disabled=here<0||here===sequence.length-1;
 next.className='primary';
 if(c&&!result.detail_received)btn(R,'誤記入を削除',()=>{if(confirm('このマスを削除しますか？')){d.cells=d.cells.filter(v=>v!==c);showReview()}})}
 function fc59(r){return /^(?:FC(?:[1-9](?:-[1-9])*)?|[1-9](?:-[1-9])*FC)$/.test(String(r).normalize('NFKC').replace(/\s/g,'').toUpperCase())}
-function arc60(raw){return String(raw??'').normalize('NFKC').replace(/\s/g,'').replace(/[‐‑−–—]/g,'-');}
+function arc60(raw){return String(raw??'').replace(/︶/g,'∪').replace(/︵/g,'⌒').normalize('NFKC').replace(/\s/g,'').replace(/[‐‑−–—]/g,'-');}
 function battingResult(a,c){
  const r=String(a.result_raw??'').trim(), n=a.total_bases, color=c?.colors?.bottom_right;
  if(a.needs_review||!c||c.confirmed!==true||String(c.bottom_right??'').trim()!==r||(c.total_bases!==n&&!(fc59(r)&&(c.total_bases==null||c.total_bases===0)&&(n==null||n===0))))return null;
  const v=(category,counts={})=>({category,...counts});
- const mark=arc60(r), field=Number(mark.match(/[1-9]/)?.[0]); const area=field<=6?'内野':'外野';
- if(fc59(r)&&(n===0||n==null))return v('フィルダースチョイス',{ab:1});
+ const mark=arc60(r), core=mark.replace(/^[⌒∩︵∪⌣︶Uu]+|[⌒∩︵∪⌣︶Uu]+$/g,'').toUpperCase(), field=Number(core.match(/[1-9]/)?.[0]); const area=field<=6?'内野':'外野';
+ if(fc59(core)&&(n===0||n==null))return v('フィルダースチョイス',{ab:1});
  if(!Number.isInteger(n)||n<0||n>4)return null;
  if(n>0){
-  if(color==='red'&&/^(?:[⌒∩︵][1-9]|[1-9][⌒∩︵])$/.test(mark))return v(n===4?'ホームラン':field<=6?'内野安打':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1});
-  if(n===1&&color==='red'&&/^[1-6]-[1-9]$/.test(r))return v('内野安打',{ab:1,h:1,tb:1,h1:1});
-  if(color==='red'&&/^(7-8|8-9)$/.test(r))return v(n===4?'ホームラン':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1});
+  if(fc59(core)||/E/.test(core))return null;
+  if(color==='red'&&/^[1-9]$/.test(core))return v(n===4?'ホームラン':field<=6?'内野安打':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1});
+  if(n===1&&color==='red'&&/^[1-6]-[1-9]$/.test(core))return v('内野安打',{ab:1,h:1,tb:1,h1:1});
+  if(color==='red'&&/^(7-8|8-9)$/.test(core))return v(n===4?'ホームラン':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1});
   if(n===4)return v('ホームラン',{ab:1,h:1,tb:4,h4:1});
   return /^[1-9]$/.test(r)&&color==='red'?v(field<=6?'内野安打':'外野ヒット',{ab:1,h:1,tb:n,['h'+n]:1}):null;
  }
@@ -905,12 +906,13 @@ function battingResult(a,c){
  if(r==='ꓘ'||r==='振り逃げ'||r==='振り逃げアウト'){const direct=/^I{1,3}$/.test(String(c.center||'').normalize('NFKC'))&&!['upper_right','upper_left','bottom_left'].some(k=>String(c[k]||'').trim());return v(r==='振り逃げアウト'||(r==='ꓘ'&&direct)?'振り逃げアウト':'振り逃げ',{ab:1,k:1});}
  if(/^FC[1-9](?:-[1-9])+$/.test(r))return v('フィルダースチョイス',{ab:1});
  if(color!=='black')return null;
+ if(/^[1-9]E?(?:-[1-9]E?)*$/.test(core)&&core.includes('E'))return v(area+'エラー',{ab:1});
  if(/^(?:[∪⌣︶Uu][1-9](?:-[1-9])*|[1-9](?:-[1-9])*[∪⌣︶Uu]|[⌒∩︵][1-9]|[1-9][⌒∩︵])$/.test(mark))return v(area+'アウト',{ab:1});
  if(/^[1-9]E?(?:-[1-9]E?)*$/.test(r)&&r.includes('E'))return v(area+'エラー',{ab:1});
  if(/^(?:[1-9]⌒|⌒[1-9]|[1-9](?:-[1-9])*-3)$/.test(r))return v(area+'アウト',{ab:1});
  if(/^[1-9]E(?:-[1-9])?$/.test(r))return v(area+'エラー',{ab:1});
  if(/^[1-9][BCD]$/.test(r))return v('フィルダースチョイス',{ab:1});
- if(/^[1-9](?:飛|A|U)?$/.test(r)||/^[1-9]-[1-9]$/.test(r))return v(area+'アウト',{ab:1});
+ if(/^[1-9](?:飛|A|U)?$/.test(core)||/^[1-9]-[1-9]$/.test(core))return v(area+'アウト',{ab:1});
  return null;
 }
 // SC v47 / ST 1.24.3. Coordinates identify plates even when an inning spans columns.
@@ -1110,7 +1112,7 @@ function sc47Check(doc) {
     issue(label+' '+c.row+'番 投球記号・結果の不足',{cell:c,half});
    const check=run48(cells,c);
    for(const msg of Object.values(check.errors))issue(label+' '+c.row+'番 '+msg,{cell:c,half});
-   if(c.total_bases===4&&(!c.bottom_right||c.colors?.bottom_right!=='red'||!/^([1-9]|7-8|8-9|HR|本塁打|[⌒∩︵][1-9]|[1-9][⌒∩︵])$/.test(arc60(c.bottom_right))))issue(label+' 本塁打の結果と色を確認',{cell:c,half});
+   if(c.total_bases===4&&(!c.bottom_right||c.colors?.bottom_right!=='red'||!/^([1-9]|7-8|8-9|HR|本塁打|[⌒∩︵∪⌣︶Uu][1-9]|[1-9][⌒∩︵∪⌣︶Uu])$/.test(arc60(c.bottom_right))))issue(label+' 本塁打の結果と色を確認',{cell:c,half});
   }
   const counts={},tags={},lineup=doc[half].roster;
   if(defense)for(const a of live.values())h.display[a.id]=Number.isInteger(a.pos)&&a.pos>=1&&a.pos<=9?String(a.pos):'要';
@@ -1643,7 +1645,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
     if(existing){
      out.upper.cells=structuredClone(source.upper.cells);out.lower.cells=structuredClone(source.lower.cells);
     }
-    out.version='49';out.sc_app_version='60';if(!existing){delete out.st148;
+    out.version='49';out.sc_app_version='61';if(!existing){delete out.st148;
      const first=new Map([...check.starters].map(([row,x])=>[x.id,0]));
      const order=new Map();
      for(const e of check.events.filter(e=>!e.index).sort((a,b)=>a.inning-b.inning||(a.half==='lower')-(b.half==='lower')||a.seq-b.seq||Number(a.mark==='PR')-Number(b.mark==='PR'))){
