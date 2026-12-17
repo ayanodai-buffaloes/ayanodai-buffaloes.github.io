@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v63</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2027 スコア判読準備 v64</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#17221d;color:white;font:14px system-ui;touch-action:none}body{display:flex;flex-direction:column;height:100dvh;padding:8px;gap:6px}button,label{font:inherit;background:white;color:#17221d;border:0;border-radius:6px;padding:10px}header,footer{display:flex;gap:5px;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;touch-action:none}#stage{flex:1;min-height:0;position:relative}#loupe{position:absolute;right:5px;top:5px;width:110px;height:110px;border:2px solid white;pointer-events:none;display:none}p{margin:0}button:disabled{opacity:.4}
 #review .preview::before,#review .preview::after{content:"";position:absolute;pointer-events:none}
 #review .preview::before{left:16%;right:0;top:50%;border-top:1px dashed #999}
 #review .preview::after{left:58%;top:0;bottom:0;border-left:1px dashed #999;z-index:0}
@@ -38,7 +38,7 @@ body{padding-top:28px}
 body>section{top:22px!important}
 #appVersion{position:fixed;inset:0 0 auto;height:22px;background:#17221d;text-align:right;padding:2px 10px;color:white;font-size:13px;z-index:200;pointer-events:none}
 #review .inningHeading{text-align:center;font-size:13px;font-weight:bold}
- .recognition63{display:grid;gap:4px;margin:5px 0 8px}.rec63{display:flex;align-items:baseline;gap:8px;padding:5px 8px;border-radius:5px;background:#183b35;color:#fff;line-height:1.3;overflow-wrap:anywhere}.rec63 span{font-size:12px;min-width:34px;flex:none;color:#e5e7eb}.rec63 strong{font-size:15px;font-weight:650}.rec63:first-child strong{font-size:18px}.rec63.bad{background:#912839;color:white}.rec63.warn{background:#5c491b;color:#ffe6a1}.rec63.neutral{background:#27384e;color:#fff}
+ .recognition63{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:4px 0 5px}.recognition63>.rec63:first-child{grid-column:1/-1}.rec63{display:flex;align-items:baseline;gap:4px;padding:4px 6px;min-width:0;border-radius:5px;background:#183b35;color:#fff;line-height:1.3;overflow-wrap:anywhere}.rec63 span{font-size:12px;min-width:0;flex:none;color:#e5e7eb}.rec63 strong{font-size:15px;font-weight:650}.rec63:first-child strong{font-size:18px}.rec63.bad{background:#912839;color:white}.rec63.warn{background:#5c491b;color:#ffe6a1}.rec63.neutral{background:#27384e;color:#fff}
 </style><div id="appVersion"></div><style>
 body{padding-top:64px}
 body>section{top:58px!important}
@@ -730,11 +730,13 @@ function pitchMarkEditor(parent, draft, onEdit) {
  render();
 }
 function runnerMeaning63(raw){
- const r=String(raw).trim(), tokens=r.match(/CS|WP|PB|BK|TO|FO|[SＥE]|[ケ牽]|[↑↓←→]|[①-⑳]|\(\d+\)|[1-9](?:-[1-9])+/g)||[];
- const map={CS:'盗塁失敗',WP:'暴投',PB:'捕逸',BK:'ボーク',TO:'タッチアウト',FO:'フォースアウト',S:'盗塁',E:'失策',Ｅ:'失策',ケ:'牽制',牽:'牽制','↑':'進塁矢印','↓':'進塁矢印','←':'進塁矢印','→':'進塁矢印'};
- const desc=tokens.map(t=>map[t]||(/^\(/.test(t)?'打順参照 '+t:/^[①-⑳]$/.test(t)?'丸数字 '+t:'守備記号 '+t));
- const remainder=r.replace(/CS|WP|PB|BK|TO|FO|[SＥE]|[ケ牽]|[↑↓←→]|[①-⑳]|\(\d+\)|[1-9](?:-[1-9])+|[0-9○〇\s]/g,'');
- return {text:desc.length?desc.join('・')+(remainder?' ／ 未認識部分あり':''):'記号を確認',known:desc.length>0&&!remainder};
+ const r=String(raw).trim().replace(/（/g,'(').replace(/）/g,')');
+ const pattern=/((?:CS|WP|PB|BK|TO|FO|S|[ＥE]|[ケ牽])(?:\(\d+\)|\d+)?)|[↑↓←→]|[①-⑳]|\(\d+\)|[1-9](?:-[1-9])+/g;
+ const tokens=r.match(pattern)||[];
+ const map={CS:'盗塁失敗',WP:'暴投',PB:'捕逸',BK:'ボーク',TO:'タッチアウト',FO:'フォースアウト',S:'盗塁',E:'失策',Ｅ:'失策',ケ:'牽制',牽:'牽制','↑':'進塁','↓':'進塁','←':'進塁','→':'進塁'};
+ const desc=tokens.map(t=>{const m=/^(CS|WP|PB|BK|TO|FO|S|[ＥE]|[ケ牽])(?:\((\d+)\)|(\d+))?$/.exec(t);if(m)return map[m[1]]+(m[2]||m[3]?'（'+(m[2]||m[3])+'）':'');return map[t]||(/^\(/.test(t)?'進塁'+t.replace('(','（').replace(')','）'):/^[①-⑳]$/.test(t)?'打点'+t:'守備 '+t);});
+ const remainder=r.replace(pattern,'').replace(/[0-9○〇\s]/g,'');
+ return {text:desc.length?desc.join('・')+(remainder?'／未認識':''):'記号を確認',known:desc.length>0&&!remainder};
 }
 function runnerPanel48(node,cells,c,targets,update){
  node.replaceChildren();
@@ -758,17 +760,16 @@ function runnerPanel48(node,cells,c,targets,update){
  else if(v&&/ライナー/.test(v.category))text=pos+'ライナーアウト';
  else if(v&&/^(内野|外野)アウト$/.test(v.category)&&pos)text=pos+(/[⌒∩︵]/.test(raw)?'フライアウト':/[∪⌣︶Uu]|[1-9]-[1-9]/.test(raw)?'ゴロアウト':'アウト');
  line('打席',interrupted52(c)?'打席中断・投球のみ':text,interrupted52(c)||v?'ok':'bad');
- let any=false;
  for(const [k,label] of Object.entries({upper_right:'一→二',upper_left:'二→三',bottom_left:'三→本'})){
-  const r=String(c[k]||'').trim();if(!r)continue;any=true;
+  const r=String(c[k]||'').trim();if(!r){line(label,'―','neutral');continue;}
   const desc=runnerMeaning63(r);const unknown=c.unknown48?.[k]===r;
-  line(label,desc.text+' ['+r+']'+(errors[k]?' / '+errors[k]:unknown?' / 時点不明':''),errors[k]||/[?？]/.test(r)?'bad':unknown||!desc.known?'warn':'ok');
+  line(label,desc.text+(errors[k]?'／要確認':unknown?'／時点不明':''),errors[k]||/[?？]/.test(r)?'bad':unknown||!desc.known?'warn':'ok');
  }
- if(!any)line('走塁','記録なし','neutral');
- const center=sc46Center(c.center);if(center)line('中央',({'Ⅰ':'1アウト目','Ⅱ':'2アウト目','Ⅲ':'3アウト目','○':c.colors?.center==='red'?'生還':'丸の色を確認','ℓ':'残塁'})[center]||'記号を確認',!['Ⅰ','Ⅱ','Ⅲ','○','ℓ'].includes(center)||center==='○'&&c.colors?.center!=='red'?'bad':'ok');
+ const center=sc46Center(c.center);if(!center)line('中央','―','neutral');else line('中央',({'Ⅰ':'1アウト目','Ⅱ':'2アウト目','Ⅲ':'3アウト目','○':c.colors?.center==='red'?'生還':'丸の色を確認','ℓ':'残塁'})[center]||'記号を確認',!['Ⅰ','Ⅱ','Ⅲ','○','ℓ'].includes(center)||center==='○'&&c.colors?.center!=='red'?'bad':'ok');
  const pc=c.pitch_count==null||c.pitch_count===''?NaN:Number(c.pitch_count),pm=String(c.pitch_marks||''),delta=pc-pm.length;
  const pitchBad=!Number.isInteger(pc)||pc<1||!/^[ー●○V]*$/.test(pm)||delta<0||delta>1||(/^(B|K|Ⓚ)$/.test(raw)&&delta!==0);
  line('球数',Number.isFinite(pc)?pc+'球'+(pitchBad?' ／ 投球記号と照合':''):'未入力',pitchBad?'warn':'ok');
+ line('塁打',n==null?'未入力':String(n),n==null||!Number.isInteger(n)||n<0||n>4?'warn':'ok');
 
 }
 function editCell(row,col){R.hidden=false;resumeView={type:"cell",row,col};R.scrollTop=0;let d=result[side],c=d.cells.find(x=>x.row===row&&x.col===col),draft=structuredClone(c||{row,col,inning:col,colors:{}});if(!draft.colors||typeof draft.colors!=='object'||Array.isArray(draft.colors))draft.colors={};if(restoredDraft){Object.assign(draft,restoredDraft);restoredDraft=null}activeDraft=draft;R.replaceChildren();let bar=el('div',undefined,R);bar.className='bar';btn(bar,'確認して一覧へ',()=>{if(commit())showReview()});const badge=el('strong',batter48(result,side,draft),bar);badge.style.cssText='font-size:13px;flex:1;min-width:145px;overflow-wrap:anywhere';bar.style.cssText='position:sticky;top:0;z-index:9;background:#142c40;color:white';el('p',progressText(),R);if(draft.needs_review||sc46CellIssues(draft).length){let warning=el('p',['要確認',draft.notes,...sc46CellIssues(draft)].filter(Boolean).join(' ／ '),R);warning.style.cssText='color:#ffd580;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere';}let compare=el('div',undefined,R);compare.className='compare';
@@ -1705,7 +1706,7 @@ function sc47Editor(source,existing=null,stage=false,optional=false,returnFinal=
     if(existing){
      out.upper.cells=structuredClone(source.upper.cells);out.lower.cells=structuredClone(source.lower.cells);
     }
-    out.version='49';out.sc_app_version='63';if(!existing){delete out.st148;
+    out.version='49';out.sc_app_version='64';if(!existing){delete out.st148;
      const first=new Map([...check.starters].map(([row,x])=>[x.id,0]));
      const order=new Map();
      for(const e of check.events.filter(e=>!e.index).sort((a,b)=>a.inning-b.inning||(a.half==='lower')-(b.half==='lower')||a.seq-b.seq||Number(a.mark==='PR')-Number(b.mark==='PR'))){
